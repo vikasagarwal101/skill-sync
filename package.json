@@ -1,0 +1,39 @@
+{
+  "name": "skill-sync",
+  "version": "1.0.0",
+  "description": "Manage AI agent skills across multiple directories",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vikasagarwal101/skill-sync.git"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "skills",
+    "claude",
+    "codex",
+    "opencode",
+    "skill-sync",
+    "agents-md"
+  ],
+  "bin": {
+    "skill-sync": "bin/skill-sync.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "rules/",
+    "skill-sync",
+    "install.sh",
+    "scripts/",
+    "README.md"
+  ],
+  "scripts": {
+    "prepublishOnly": "bash scripts/bundle.sh",
+    "prepack": "bash scripts/bundle.sh"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}

@@ -154,7 +154,7 @@ The parser handles all common YAML scalar styles:
 ## Install
 
 ```bash
-git clone <repo-url> ~/dev/skill-sync
+git clone https://github.com/vikasagarwal101/skill-sync ~/dev/skill-sync
 cd ~/dev/skill-sync
 ./install.sh
 ```
