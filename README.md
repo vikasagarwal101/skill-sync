@@ -20,7 +20,24 @@ No single directory is scanned by all three. Skills end up duplicated across loc
 
 ## Quick start
 
+### Via npm (recommended)
+
 ```bash
+npm install -g @vikasagarwal101/skill-sync     # global install
+skill-sync doctor                                # verify health
+```
+
+Or one-off without installing:
+
+```bash
+npx @vikasagarwal101/skill-sync doctor
+```
+
+### Via git clone
+
+```bash
+git clone https://github.com/vikasagarwal101/skill-sync ~/dev/skill-sync
+cd ~/dev/skill-sync
 ./install.sh
 skill-sync doctor    # verify health
 ```

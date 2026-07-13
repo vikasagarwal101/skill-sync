@@ -1,5 +1,5 @@
 {
-  "name": "skill-sync",
+  "name": "@vikasagarwal101/skill-sync",
   "version": "1.0.0",
   "description": "Manage AI agent skills across multiple directories",
   "license": "MIT",
@@ -35,5 +35,8 @@
   },
   "engines": {
     "node": ">=14"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
