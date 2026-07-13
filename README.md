@@ -138,6 +138,19 @@ The parser handles all common YAML scalar styles:
 - Folded: `description: >` (multi-line, joined with spaces)
 - Literal: `description: |-` (multi-line)
 
+## Supported agents (8)
+
+| Agent | Detection path | Registration method |
+|-------|---------------|-------------------|
+| **OpenCode** | `~/.config/opencode/` | Rule file + `opencode.json` instructions array |
+| **Claude Code** | `~/.claude/` | Rule file + `@import` in `CLAUDE.md` |
+| **Codex** | `~/.codex/` | Marker section in `AGENTS.md` |
+| **Kilo Code** | `~/.config/kilo/` | Rule file + `kilo.jsonc` instructions array |
+| **Gemini CLI** | `~/.gemini/` | Rule file + `@import` in `GEMINI.md` |
+| **Auggie** | `~/.augment/` | Rule file (auto-discovered in `~/.augment/rules/`) |
+| **Devin** | `~/.devin/` | Marker section in `AGENTS.md` |
+| **Antigravity** | `~/.gemini/antigravity/` | No registration needed (reads `AGENTS.md` + scans `~/.agents/skills/`) |
+
 ## Install
 
 ```bash
@@ -146,19 +159,28 @@ cd ~/dev/skill-sync
 ./install.sh
 ```
 
-The installer:
-1. Copies the CLI to `~/.local/bin/`
-2. Registers the opencode rule file
-3. Adds to `AGENTS.md` and `opencode.json`
-4. Generates the manifest from current skill state
+Interactive mode detects all installed agents and prompts for each:
 
-## Uninstall
+```
+Detected agents: opencode, claude, codex, kilo, gemini, auggie, antigravity
 
-```bash
-~/dev/skill-sync/install.sh --uninstall
+  Register with opencode (rule file + opencode.json)? [Y/n]
+  Register with claude (rule file + CLAUDE.md import)? [Y/n]
+  Register with codex (AGENTS.md section)? [Y/n]
+  Register with kilo (rule file + kilo.jsonc instructions)? [Y/n]
+  Register with gemini (rule file + GEMINI.md import)? [Y/n]
+  Register with auggie (rule file, auto-discovered)? [Y/n]
+  Antigravity: automatic — no registration needed
 ```
 
-Removes the CLI, config, and agent registrations. Skill directories are untouched.
+Non-interactive options:
+
+```bash
+./install.sh --with-rules all                    # register with all detected agents
+./install.sh --with-rules opencode,claude,kilo   # specific agents only
+./install.sh --no-rules                           # CLI only, no agent registration
+./install.sh --uninstall                          # remove everything (prompts per agent)
+```
 
 ## Requirements
 

@@ -432,9 +432,19 @@ do_install() {
     echo "Installing skill-sync..."
     echo ""
 
-    # 1. CLI (always)
+    # 1. CLI (always) — bundle lib modules into single file
     mkdir -p "$BIN_DIR"
-    cp "$SCRIPT_DIR/skill-sync" "$BIN_DIR/skill-sync"
+    {
+        echo '#!/usr/bin/env bash'
+        echo 'set -euo pipefail'
+        echo ''
+        for _lib in core sync authoring inspect health targets; do
+            cat "$SCRIPT_DIR/lib/$_lib.sh" 2>/dev/null || true
+            echo ''
+        done
+        # Dispatch (everything from Main dispatch onward)
+        awk '/^# ── Main dispatch/{p=1} p' "$SCRIPT_DIR/skill-sync"
+    } > "$BIN_DIR/skill-sync"
     chmod +x "$BIN_DIR/skill-sync"
     info "✅ CLI installed → $BIN_DIR/skill-sync"
 
