@@ -1,6 +1,6 @@
 # skill-sync
 
-Manage AI agent skills across multiple directories. Auto-discovers skill locations, maintains a manifest, and provides create/validate/deploy/doctor commands.
+Manage AI agent skills across multiple directories. Auto-discovers skill locations, maintains a manifest, and provides create/edit/sync/validate/deploy/doctor commands.
 
 ## The problem
 
@@ -16,7 +16,7 @@ No single directory is scanned by all three. Skills end up duplicated across loc
 
 ## The solution
 
-`skill-sync` treats `~/.agents/skills/` as the canonical source and syncs real copies to agents that need them (currently Claude Code). A manifest tracks what syncs where.
+`skill-sync` treats `~/.agents/skills/` as the canonical source and syncs real copies to agents that need them (currently Claude Code). A manifest tracks what syncs where. A config file allows custom sources and targets.
 
 ## Quick start
 
@@ -27,23 +27,77 @@ skill-sync doctor    # verify health
 
 ## Commands
 
+### Core
+
 ```
-sync [name]              Sync all manifest skills, or just one
-add <name> [--to T]      Deploy a skill to a target (default: claude)
-remove <name> [--from T]  Remove from target(s) — use --purge to also delete source
-create <name> [--scope S]  Scaffold new skill with valid frontmatter
-info <name>              Show source, sync state, health
-status                   Show sync state for all tracked skills
-list [--all]             List synced skills, or --all for every skill
-validate [name]          Check frontmatter + naming
-doctor                   Full health check across all locations
-init                     Rebuild manifest from current state
-help                     Show usage
+sync [name]                Sync all manifest skills, or just one
+add <name> [--to T]        Deploy a skill to a target (default: claude)
+remove <name> [--from T]   Remove from target(s) — use --purge to also delete source
+status                     Show sync state for all tracked skills
+```
+
+### Authoring
+
+```
+create <name> [--scope S]  Scaffold new skill with valid frontmatter (default: agents)
+edit <name>                Open SKILL.md in $EDITOR, offer sync on exit
+rename <old> <new>         Rename a skill across source + all targets + manifest
+```
+
+### Inspection
+
+```
+info <name>                Show source, sync state, health for one skill
+list [--all]               List synced skills, or --all for every skill everywhere
+search <query>             Find skills by keyword in name or description
+diff <name>                Show content diff between source and target copies
+```
+
+### Health
+
+```
+validate [name]            Check frontmatter + naming (one or all)
+doctor                     Full health check across all locations
+```
+
+### Target management
+
+```
+target list                Show all configured sources and targets
+target add <label> <path>  Add a new sync target (persists to config)
+target remove <label>      Remove a target (directories untouched)
+```
+
+### Maintenance
+
+```
+init                       Rebuild manifest from current state
+pull <name> [--from T]     Reverse sync: copy target edits back to source
+```
+
+### Global flags
+
+```
+--dry-run                  Preview any command without making changes
 ```
 
 ## Configuration
 
-All paths are configurable via environment variables:
+### Config file
+
+`~/.config/skill-sync/config` is auto-generated when you use `target add/remove`. It's a sourceable bash file that overrides the defaults at startup. You can also edit it manually:
+
+```bash
+# Example: add a project-local target
+declare -A TARGETS=(
+    [claude]="$HOME/.claude/skills"
+    [work-project]="/path/to/project/.claude/skills"
+)
+```
+
+### Environment variables
+
+All paths have env var overrides (checked before the config file):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -57,7 +111,7 @@ All paths are configurable via environment variables:
 ## Architecture
 
 ```
-Canonical sources (where skills live)
+Canonical sources (where skills live — auto-discovered)
   ~/.agents/skills/          ← shared (scanned by OpenCode + Codex)
   ~/.config/opencode/skills/ ← opencode-only
   ~/.codex/skills/           ← codex-curated
@@ -65,9 +119,24 @@ Canonical sources (where skills live)
 Sync targets (real copies, pushed from sources)
   ~/.claude/skills/          ← Claude Code (can't follow symlinks)
 
-Manifest
+Config file (sourced at startup, overrides defaults)
+  ~/.config/skill-sync/config
+
+Manifest (tracks which skills sync to which targets)
   ~/.config/skill-sync/manifest
 ```
+
+## Nested skills
+
+Skills with no root `SKILL.md` but subdirectories containing `SKILL.md` are detected as nested skills with `parent/child` naming (e.g., `greptile/check-pr`). This matches Codex's depth-6 scanning behavior.
+
+## YAML frontmatter support
+
+The parser handles all common YAML scalar styles:
+- Inline: `description: My skill`
+- Quoted: `description: "My skill"`
+- Folded: `description: >` (multi-line, joined with spaces)
+- Literal: `description: |-` (multi-line)
 
 ## Install
 
