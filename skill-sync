@@ -28,9 +28,18 @@ set -- "${local_args[@]}" 2>/dev/null || true
 cmd="${1:-help}"
 shift || true
 
+# `skill-sync <command> --help` shows help instead of treating the flag as an argument
+case "${1:-}" in -h|--help) cmd="help" ;; esac
+
 case "$cmd" in
     sync|"")
-        [ -n "${1:-}" ] && cmd_sync_one "$1" || cmd_sync_all
+        # A named sync that fails must stop here. Falling through to a global
+        # sync overwrote every drifted target on `skill-sync sync --help`.
+        if [ -n "${1:-}" ]; then
+            cmd_sync_one "$1"
+        else
+            cmd_sync_all
+        fi
         ;;
     add)
         [ -z "${1:-}" ] && { echo "Usage: skill-sync add <name> [--to claude]"; exit 1; }
