@@ -15,6 +15,10 @@ declare -A TARGETS=(
     [claude]="${SKILLSYNC_CLAUDE_DIR:-$HOME/.claude/skills}"
 )
 
+declare -A TARGET_MODES=(
+    [claude]="copy"
+)
+
 SOURCE_PRIORITY=("agents" "opencode" "codex")
 
 # Load config file if it exists (overrides defaults)
@@ -27,8 +31,32 @@ DRY_RUN=0
 
 # Safe operations that respect --dry-run
 _safe_cp() { [ $DRY_RUN -eq 1 ] && echo "  [dry-run] cp -r $1 $2" || cp -r "$1" "$2"; }
+_safe_ln() { [ $DRY_RUN -eq 1 ] && echo "  [dry-run] ln -sfn $1 $2" || ln -sfn "$1" "$2"; }
 _safe_rm() { [ $DRY_RUN -eq 1 ] && echo "  [dry-run] rm -rf $1" || rm -rf "$1"; }
 _safe_mv() { [ $DRY_RUN -eq 1 ] && echo "  [dry-run] mv $1 $2" || mv "$1" "$2"; }
+
+_target_mode() {
+    echo "${TARGET_MODES[$1]:-copy}"
+}
+
+_target_in_sync() {
+    local src_path="$1" dst_path="$2" tlabel="$3"
+    if [ "$(_target_mode "$tlabel")" = "symlink" ]; then
+        [ -L "$dst_path" ] && [ "$(readlink -f "$dst_path" 2>/dev/null)" = "$(readlink -f "$src_path" 2>/dev/null)" ]
+    else
+        [ -d "$dst_path" ] && [ ! -L "$dst_path" ] && [ "$(md5_content "$src_path")" = "$(md5_content "$dst_path")" ]
+    fi
+}
+
+_deploy_to_target() {
+    local src_path="$1" dst_path="$2" tlabel="$3"
+    _safe_rm "$dst_path"
+    if [ "$(_target_mode "$tlabel")" = "symlink" ]; then
+        _safe_ln "$src_path" "$dst_path"
+    else
+        _safe_cp "$src_path" "$dst_path"
+    fi
+}
 
 md5_content() {
     find "$1" -type f -exec md5sum {} \; 2>/dev/null | awk '{print $1}' | sort | md5sum | cut -d' ' -f1
@@ -195,8 +223,11 @@ manifest_add() {
         tmp=$(mktemp)
         awk -F'|' -v name="$name" -v src="$source" -v tgt="$targets" '
             NR <= 4 { print; next }
-            { gsub(/[ \t]+/, "", $1) }
-            $1 == name { printf "%-30s | %-10s | %s\n", name, src, tgt; next }
+            {
+                nf = $1
+                gsub(/[ \t]+/, "", nf)
+            }
+            nf == name { printf "%-30s | %-10s | %s\n", name, src, tgt; next }
             { print }
         ' "$MANIFEST" > "$tmp"
         mv "$tmp" "$MANIFEST"
@@ -212,8 +243,11 @@ manifest_remove() {
     tmp=$(mktemp)
     awk -F'|' -v name="$name" '
         NR <= 4 { print; next }
-        { gsub(/[ \t]+/, "", $1) }
-        $1 != name { print }
+        {
+            nf = $1
+            gsub(/[ \t]+/, "", nf)
+        }
+        nf != name { print }
     ' "$MANIFEST" > "$tmp"
     mv "$tmp" "$MANIFEST"
 }

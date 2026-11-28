@@ -22,7 +22,7 @@ The controlled entrypoint for managing AI agent skills across all locations on t
 |-------|------|-----|
 | `claude` | `~/.claude/skills/` | Claude Code doesn't scan `.agents/` and breaks on symlinks |
 
-Add custom targets with `skill-sync target add <label> <path>`.
+Add custom targets with `skill-sync target add <label> <path>`; add `--symlink` for a harness that follows symlinks.
 
 ### Quick reference
 
@@ -52,7 +52,7 @@ skill-sync doctor             # full system health check
 
 # Target management
 skill-sync target list        # show all sources and targets
-skill-sync target add X /path # add a new sync target
+skill-sync target add X /path [--symlink] # add a new sync target
 skill-sync target remove X    # remove a target
 
 # Maintenance

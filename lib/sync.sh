@@ -70,20 +70,11 @@ cmd_sync_all() {
             local tdir="${TARGETS[$tlabel]}"
             [ -d "$tdir" ] || mkdir -p "$tdir"
 
-            local src_hash tgt_hash
-            src_hash=$(md5_content "$src_path")
-            if [ -d "$tdir/$name" ]; then
-                tgt_hash=$(md5_content "$tdir/$name")
-            else
-                tgt_hash="none"
-            fi
-
-            if [ "$src_hash" = "$tgt_hash" ]; then
+            if _target_in_sync "$src_path" "$tdir/$name" "$tlabel"; then
                 echo "  ✅ $name → $tlabel (in sync)"
                 synced=$((synced + 1))
             else
-                _safe_rm "$tdir/$name"
-                _safe_cp "$src_path" "$tdir/$name"
+                _deploy_to_target "$src_path" "$tdir/$name" "$tlabel"
                 echo "  🔄 $name → $tlabel (updated)"
                 updated=$((updated + 1))
             fi
@@ -121,11 +112,10 @@ cmd_sync_one() {
         local tdir="${TARGETS[$tlabel]}"
         [ -d "$tdir" ] || mkdir -p "$tdir"
 
-        if [ -d "$tdir/$name" ] && [ "$(md5_content "$src_path")" = "$(md5_content "$tdir/$name")" ]; then
+        if _target_in_sync "$src_path" "$tdir/$name" "$tlabel"; then
             echo "✅ $name → $tlabel (already in sync)"
         else
-            _safe_rm "$tdir/$name"
-            _safe_cp "$src_path" "$tdir/$name"
+            _deploy_to_target "$src_path" "$tdir/$name" "$tlabel"
             echo "🔄 $name → $tlabel (updated)"
         fi
     done
@@ -153,14 +143,32 @@ cmd_add() {
     local src_path
     src_path=$(source_path_for_skill "$name")
 
-    local tdir="${TARGETS[$to_target]}"
-    [ -d "$tdir" ] || mkdir -p "$tdir"
+    local existing_targets
+    existing_targets=$(manifest_get_field "$name" "targets" 2>/dev/null || true)
 
-    _safe_rm "$tdir/$name"
-    _safe_cp "$src_path" "$tdir/$name"
+    local merged_targets="$existing_targets"
+    IFS=',' read -ra new_arr <<< "$to_target"
+    for tlabel in "${new_arr[@]}"; do
+        tlabel=$(echo "$tlabel" | xargs)
+        [ -z "$tlabel" ] && continue
+        local tdir="${TARGETS[$tlabel]:-}"
+        if [ -z "$tdir" ]; then
+            echo "Unknown target '$tlabel'. Available: ${!TARGETS[*]}"
+            return 1
+        fi
+        [ -d "$tdir" ] || mkdir -p "$tdir"
 
-    manifest_add "$name" "$src_label" "$to_target"
-    echo "✅ '$name' added → $to_target (from $src_label)"
+        _deploy_to_target "$src_path" "$tdir/$name" "$tlabel"
+
+        if [ -z "$merged_targets" ] || [ "$merged_targets" = "-" ]; then
+            merged_targets="$tlabel"
+        elif ! echo ",$merged_targets," | grep -q ",$tlabel,"; then
+            merged_targets="$merged_targets,$tlabel"
+        fi
+    done
+
+    manifest_add "$name" "$src_label" "$merged_targets"
+    echo "✅ '$name' added → $to_target (from $src_label, targets: $merged_targets)"
 }
 
 cmd_remove() {

@@ -81,7 +81,9 @@ doctor                     Full health check across all locations
 
 ```
 target list                Show all configured sources and targets
-target add <label> <path>  Add a new sync target (persists to config)
+target add <label> <path> [--symlink]
+                           Add a new sync target (persists to config).
+                           --symlink: deploy symlinks to the source instead of copies
 target remove <label>      Remove a target (directories untouched)
 ```
 
@@ -133,7 +135,7 @@ Canonical sources (where skills live — auto-discovered)
   ~/.config/opencode/skills/ ← opencode-only
   ~/.codex/skills/           ← codex-curated
 
-Sync targets (real copies, pushed from sources)
+Sync targets (real copies, or symlinks for targets added with --symlink)
   ~/.claude/skills/          ← Claude Code (can't follow symlinks)
 
 Config file (sourced at startup, overrides defaults)

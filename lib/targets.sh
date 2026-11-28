@@ -8,6 +8,7 @@ _save_config() {
         echo ""
         declare -p SOURCES
         declare -p TARGETS
+        declare -p TARGET_MODES
         declare -p SOURCE_PRIORITY
     } > "$CONFIG_FILE"
 }
@@ -21,10 +22,10 @@ cmd_target() {
         list)
             echo "Sync targets:"
             echo ""
-            printf "%-15s %s\n" "LABEL" "PATH"
-            printf "%-15s %s\n" "-----" "----"
+            printf "%-15s %-9s %s\n" "LABEL" "MODE" "PATH"
+            printf "%-15s %-9s %s\n" "-----" "----" "----"
             for tlabel in "${!TARGETS[@]}"; do
-                printf "%-15s %s\n" "$tlabel" "${TARGETS[$tlabel]}"
+                printf "%-15s %-9s %s\n" "$tlabel" "$(_target_mode "$tlabel")" "${TARGETS[$tlabel]}"
             done
             echo ""
             echo "Sources:"
@@ -35,9 +36,21 @@ cmd_target() {
             done
             ;;
         add)
-            local label="$2" path="$3"
+            local label="" path="" mode="copy"
+            shift || true
+            while [[ $# -gt 0 ]]; do
+                case "$1" in
+                    --symlink) mode="symlink"; shift ;;
+                    *)
+                        if [ -z "$label" ]; then label="$1"
+                        elif [ -z "$path" ]; then path="$1"
+                        fi
+                        shift
+                        ;;
+                esac
+            done
             [ -z "$label" ] || [ -z "$path" ] && {
-                echo "Usage: skill-sync target add <label> <path>"
+                echo "Usage: skill-sync target add <label> <path> [--symlink]"
                 return 1
             }
             # Expand ~ in path
@@ -47,9 +60,10 @@ cmd_target() {
                 return 1
             }
             TARGETS["$label"]="$path"
+            TARGET_MODES["$label"]="$mode"
             mkdir -p "$path"
             _save_config
-            echo "✅ Added target '$label' → $path"
+            echo "✅ Added target '$label' ($mode) → $path"
             echo "   Config saved to $CONFIG_FILE"
             ;;
         remove)
@@ -60,6 +74,7 @@ cmd_target() {
                 return 1
             }
             unset "TARGETS[$label]"
+            unset "TARGET_MODES[$label]"
             _save_config
             echo "🗑️  Removed target '$label'"
             echo "   (skill directories untouched, config updated)"

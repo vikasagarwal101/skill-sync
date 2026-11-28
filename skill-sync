@@ -74,7 +74,7 @@ case "$cmd" in
         cmd_diff "$1"
         ;;
     target)
-        cmd_target "${1:-list}" "${2:-}" "${3:-}"
+        cmd_target "$@"
         ;;
     info)
         [ -z "${1:-}" ] && { echo "Usage: skill-sync info <name>"; exit 1; }

@@ -125,6 +125,11 @@ cmd_pull() {
         return 1
     fi
 
+    if [ "$(_target_mode "$tlabel")" = "symlink" ] || [ -L "$tdir/$name" ]; then
+        echo "✅ '$name' in $tlabel is a symlink — already points directly to source"
+        return 0
+    fi
+
     local src_hash tgt_hash
     src_hash=$(md5_content "$src_path")
     tgt_hash=$(md5_content "$tdir/$name")
@@ -178,9 +183,9 @@ cmd_rename() {
     # 2. Rename in all targets
     for tlabel in "${!TARGETS[@]}"; do
         local tdir="${TARGETS[$tlabel]}"
-        if [ -d "$tdir/$old_name" ]; then
+        if [ -d "$tdir/$old_name" ] || [ -L "$tdir/$old_name" ]; then
             _safe_rm "$tdir/$old_name"
-            _safe_cp "$src_parent/$new_name" "$tdir/$new_name"
+            _deploy_to_target "$src_parent/$new_name" "$tdir/$new_name" "$tlabel"
             echo "  🔄 Updated in $tlabel"
         fi
     done

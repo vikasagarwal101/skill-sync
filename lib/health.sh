@@ -98,11 +98,12 @@ cmd_doctor() {
         dir_exists "$tdir" || continue
         for d in "$tdir"/*/; do
             [ -d "$d" ] || continue
+            local dp="${d%/}"
             local n
-            n=$(basename "$d")
+            n=$(basename "$dp")
             local src_path
             src_path=$(source_path_for_skill "$n" 2>/dev/null) || continue
-            if [ "$(md5_content "$src_path")" != "$(md5_content "$d")" ]; then
+            if ! _target_in_sync "$src_path" "$dp" "$tlabel"; then
                 echo "  🔄 $n — drifted in $tlabel"
                 drift=$((drift + 1))
             fi
@@ -124,8 +125,8 @@ cmd_doctor() {
         local tdir="${TARGETS[$tlabel]}"
         if dir_exists "$tdir"; then
             local count
-            count=$(find "$tdir" -maxdepth 1 -mindepth 1 -type d | wc -l)
-            printf "  %-12s %2d skills  %s\n" "$tlabel" "$count" "$tdir"
+            count=$(find "$tdir" -maxdepth 1 -mindepth 1 \( -type d -o -type l \) | wc -l)
+            printf "  %-12s %2d skills  %s (%s)\n" "$tlabel" "$count" "$tdir" "$(_target_mode "$tlabel")"
         fi
     done
 

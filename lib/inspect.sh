@@ -45,14 +45,11 @@ cmd_info() {
     echo "  Copies:"
     for tlabel in "${!TARGETS[@]}"; do
         local tdir="${TARGETS[$tlabel]}"
-        if [ -d "$tdir/$name" ]; then
-            local sh th
-            sh=$(md5_content "$src_path")
-            th=$(md5_content "$tdir/$name")
-            if [ "$sh" = "$th" ]; then
-                echo "    $tlabel: ✅ in sync"
+        if [ -d "$tdir/$name" ] || [ -L "$tdir/$name" ]; then
+            if _target_in_sync "$src_path" "$tdir/$name" "$tlabel"; then
+                echo "    $tlabel: ✅ in sync ($(_target_mode "$tlabel"))"
             else
-                echo "    $tlabel: 🔄 DRIFTED"
+                echo "    $tlabel: 🔄 DRIFTED ($(_target_mode "$tlabel"))"
             fi
         else
             echo "    $tlabel: — (not deployed)"
@@ -62,8 +59,8 @@ cmd_info() {
 
 cmd_status() {
     ensure_manifest
-    printf "%-30s %-10s %-15s %s\n" "SKILL" "SOURCE" "TARGETS" "STATE"
-    printf "%-30s %-10s %-15s %s\n" "$(printf '%.0s-' {1..30})" "$(printf '%.0s-' {1..10})" "$(printf '%.0s-' {1..15})" "$(printf '%.0s-' {1..5})"
+    printf "%-30s %-10s %-18s %s\n" "SKILL" "SOURCE" "TARGETS" "STATE"
+    printf "%-30s %-10s %-18s %s\n" "$(printf '%.0s-' {1..30})" "$(printf '%.0s-' {1..10})" "$(printf '%.0s-' {1..18})" "$(printf '%.0s-' {1..5})"
 
     local all_ok=1
 
@@ -87,8 +84,8 @@ cmd_status() {
                 if [ -z "$src_path" ]; then
                     state="$state ⚠️"
                     all_ok=0
-                elif [ -d "$tdir/$name" ]; then
-                    if [ "$(md5_content "$src_path")" = "$(md5_content "$tdir/$name")" ]; then
+                elif [ -d "$tdir/$name" ] || [ -L "$tdir/$name" ]; then
+                    if _target_in_sync "$src_path" "$tdir/$name" "$tlabel"; then
                         state="$state ✅"
                     else
                         state="$state 🔄"
@@ -101,7 +98,7 @@ cmd_status() {
             done
         fi
 
-        printf "%-30s %-10s %-15s %s\n" "$name" "$source" "$targets" "$state"
+        printf "%-30s %-10s %-18s %s\n" "$name" "$source" "$targets" "$state"
     done < "$MANIFEST"
 
     echo ""
@@ -190,16 +187,22 @@ cmd_diff() {
 
     local has_targets=0
     for tlabel in "${!TARGETS[@]}"; do
-        if [ -d "${TARGETS[$tlabel]}/$name" ]; then
+        local tdst="${TARGETS[$tlabel]}/$name"
+        if [ -L "$tdst" ]; then
+            has_targets=1
+            echo "── diff: $name (source → $tlabel, symlink) ──"
+            echo "  symlink target: $(readlink "$tdst")"
+            echo ""
+        elif [ -d "$tdst" ]; then
             has_targets=1
             echo "── diff: $name (source → $tlabel) ──"
-            diff -rq "$src_path" "${TARGETS[$tlabel]}/$name" 2>/dev/null || true
+            diff -rq "$src_path" "$tdst" 2>/dev/null || true
             echo ""
 
             # Show SKILL.md content diff if different
-            if ! diff -q "$src_path/SKILL.md" "${TARGETS[$tlabel]}/$name/SKILL.md" >/dev/null 2>&1; then
+            if ! diff -q "$src_path/SKILL.md" "$tdst/SKILL.md" >/dev/null 2>&1; then
                 echo "── SKILL.md content diff ──"
-                diff -u "${TARGETS[$tlabel]}/$name/SKILL.md" "$src_path/SKILL.md" 2>/dev/null || true
+                diff -u "$tdst/SKILL.md" "$src_path/SKILL.md" 2>/dev/null || true
                 echo ""
             fi
         fi
