@@ -28,7 +28,8 @@ Add custom targets with `skill-sync target add <label> <path>`; add `--symlink` 
 
 ```bash
 # Core sync
-skill-sync                    # sync all tracked skills
+skill-sync                    # print help (a bare skill-sync never syncs)
+skill-sync sync               # sync all tracked skills
 skill-sync sync <name>        # sync one skill
 skill-sync add <name>         # deploy skill to claude + track
 skill-sync remove <name>      # remove from targets (--purge to delete source)
@@ -82,7 +83,7 @@ skill-sync add my-skill --to claude          # deploy to Claude Code
 
 ```bash
 skill-sync edit <name>    # opens canonical source in $EDITOR, reminds to sync
-skill-sync                # push changes to all targets
+skill-sync sync           # push changes to all targets
 skill-sync status         # verify everything is in sync
 ```
 

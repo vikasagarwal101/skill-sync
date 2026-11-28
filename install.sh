@@ -192,7 +192,7 @@ The CLI is self-documenting — run \`skill-sync help\` for the full command ref
 
 **Quick reference:**
 \`\`\`bash
-skill-sync                    # sync all tracked skills
+skill-sync sync               # sync all tracked skills
 skill-sync add <name>         # deploy skill to a target
 skill-sync create <name>      # scaffold new skill
 skill-sync search <query>     # find skills by keyword

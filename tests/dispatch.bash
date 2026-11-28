@@ -31,6 +31,12 @@ if out="$(run sync no-such-skill)"; then fail "'sync no-such-skill' exited 0"; f
 grep -q 'not in manifest' <<<"$out" || fail "wrong message: $out"
 [ "$(target)" = 'local edit' ] || fail "'sync no-such-skill' ran a global sync"
 
+# Bare `skill-sync` prints help; it never syncs.
+drift
+out="$(run)" || fail "bare 'skill-sync' exited non-zero: $out"
+grep -q '^Commands:' <<<"$out" || fail "bare 'skill-sync' did not print help: $out"
+[ "$(target)" = 'local edit' ] || fail "bare 'skill-sync' ran a sync"
+
 # The intended paths still sync.
 drift
 run sync demo >/dev/null || fail "'sync demo' failed"
